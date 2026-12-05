@@ -4,6 +4,11 @@ import base64, json, os
 G = '/home/user/game/'
 MX = '/home/user/mx/'
 src = open(G + 'index.html').read()
+import re, subprocess
+def es5(m):
+    js = subprocess.run(['node', '/home/user/bab/bs.js'], input=m.group(2), capture_output=True, text=True, check=True, cwd='/home/user/bab').stdout
+    return m.group(1) + js + '</script>'
+src = re.sub(r'(<script>)(.*?)</script>', es5, src, flags=re.S)
 data = ''
 if os.path.exists(MX + 'k1.glb') and os.path.exists(MX + 'anims.json'):
     b = base64.b64encode(open(MX + 'k1.glb', 'rb').read()).decode()
