@@ -1,0 +1,13 @@
+<!DOCTYPE html><html><body><script src="three.min.js"></script><script src="fflate.min.js"></script><script src="FBXLoader.js"></script><script src="GLTFExporter.js"></script><script>
+const TEX=512;
+function shrink(t){if(!t||!t.image)return null;const im=t.image;const s=Math.min(1,TEX/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.max(4,Math.round(im.width*s));c.height=Math.max(4,Math.round(im.height*s));c.getContext('2d').drawImage(im,0,0,c.width,c.height);const n=new THREE.CanvasTexture(c);n.flipY=t.flipY;n.wrapS=t.wrapS;n.wrapT=t.wrapT;n.encoding=THREE.sRGBEncoding;if(!t.__alpha)n.format=THREE.RGBFormat;return n}
+window.go=(file,drop)=>new Promise(res=>new THREE.FBXLoader().load(file,o=>{setTimeout(()=>{
+ const rm=[];o.traverse(c=>{if(c.isMesh&&drop.some(d=>c.name.toLowerCase().includes(d)))rm.push(c)});rm.forEach(c=>c.parent.remove(c));
+ const info=[];
+ o.traverse(c=>{if(!c.isMesh)return;const ms=Array.isArray(c.material)?c.material:[c.material];
+  const nm=ms.map(m=>{const s=new THREE.MeshStandardMaterial({name:m.name,color:m.color,roughness:.7,metalness:0,skinning:true,transparent:m.transparent,opacity:m.opacity,alphaTest:m.alphaTest||(m.map&&m.transparent?.3:0),side:m.side});if(m.map){m.map.__alpha=m.transparent;s.map=shrink(m.map)}if(m.normalMap)s.normalMap=shrink(m.normalMap);info.push(m.name+' map:'+!!m.map+' nm:'+!!m.normalMap+' tr:'+m.transparent);return s});
+  c.material=Array.isArray(c.material)?nm:nm[0]});
+ o.animations=[];
+ new THREE.GLTFExporter().parse(o,ab=>{let s='';const u=new Uint8Array(ab);for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));res({b64:btoa(s),info})},{binary:true,embedImages:true,onlyVisible:false,forceIndices:true});
+},2500)}));
+</script></body></html>

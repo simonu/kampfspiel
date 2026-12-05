@@ -1,0 +1,20 @@
+<!DOCTYPE html><html><body><script src="three.min.js"></script><script src="fflate.min.js"></script><script src="FBXLoader.js"></script><script src="GLTFLoader.js"></script><script>
+const r4=v=>Math.round(v*1e4)/1e4,r3=v=>Math.round(v*1e3)/1e3;
+window.go=(glb,files)=>new Promise(res=>{new THREE.GLTFLoader().load(glb,g=>{const ch=g.scene;const out=[];let i=0;
+ const names=new Set();ch.traverse(o=>names.add(o.name));
+ const next=()=>{if(i>=files.length){res(out);return}const [file,name]=files[i++];
+  new THREE.FBXLoader().load(file,o=>{const clip=o.animations[0];if(!clip){next();return}
+   const tracks=[];
+   clip.tracks.forEach(t=>{const [bn,prop]=t.name.split('.');const bone=bn.replace(/[^A-Za-z0-9_]/g,'');if(!names.has(bone))return;
+    if(prop==='quaternion'){tracks.push({name:bone+'.quaternion',type:'quaternion',times:Array.from(t.times,r3),values:Array.from(t.values,r4)})}
+    else if(prop==='position'&&/Hips$/.test(bone)){const v=Array.from(t.values);const x0=v[0],z0=v[2];for(let k=0;k<v.length;k+=3){v[k]=x0;v[k+2]=z0;if(name==='sprung')v[k+1]=v[1]}
+     tracks.push({name:bone+'.position',type:'vector',times:Array.from(t.times,r3),values:v.map(r3)})}});
+   const c={name,duration:clip.duration,tracks};
+   // Spitze der Bewegung finden (Hand/Fuß am weitesten vorne)
+   const tc=THREE.AnimationClip.parse(c);const mixer=new THREE.AnimationMixer(ch);const a=mixer.clipAction(tc);a.play();
+   const ends=['mixamorigLeftHand','mixamorigRightHand','mixamorigLeftFoot','mixamorigRightFoot'].map(n=>ch.getObjectByName(n));const hips=ch.getObjectByName('mixamorigHips');
+   let best=-1e9,bt=0;const v=new THREE.Vector3(),hv=new THREE.Vector3();
+   for(let t=0;t<=clip.duration;t+=1/60){mixer.setTime(t);ch.updateMatrixWorld(true);hips.getWorldPosition(hv);ends.forEach(e=>{if(!e)return;e.getWorldPosition(v);const z=v.z-hv.z;if(z>best){best=z;bt=t}})}
+   mixer.stopAllAction();mixer.uncacheRoot(ch);c.peak=r3(bt);
+   out.push(c);next()},undefined,e=>{out.push({err:file+': '+e});next()})};next()})});
+</script></body></html>
