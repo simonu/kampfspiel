@@ -181,11 +181,11 @@ function updCoins(){$$('.coinv').forEach(e=>e.textContent=save.coins)}
 /* ---------- Daten ---------- */
 const SPORTS={boxen:'Boxen',karate:'Karate',judo:'Judo',freistil:'Freistil'};
 const FIGHTERS=[
- {id:'max',name:'Max',price:0,color:'#2f6bff',skin:'#f1c27d',hair:'#3b2a1a',spd:1,pow:1,hp:100,sc:1},
- {id:'lena',name:'Leon Blitz',price:50,color:'#ffcc00',skin:'#e0ac69',hair:'#151515',spd:1.25,pow:.9,hp:100,sc:1},
- {id:'kenji',name:'Kenji Tiger',price:70,color:'#ff6a00',skin:'#f3d1a5',hair:'#050505',spd:1.05,pow:1.2,hp:105,sc:1},
- {id:'bruno',name:'Bruno Bär',price:85,color:'#8a4b22',skin:'#c68642',hair:'#2a1a0a',spd:.85,pow:1.3,hp:135,sc:1.1},
- {id:'aiko',name:'Akira Drache',price:100,color:'#19c37d',skin:'#ffdbac',hair:'#8a1010',spd:1.2,pow:1.2,hp:120,sc:1}
+ {id:'max',name:'Max',price:0,color:'#2f6bff',skin:'#f1c27d',hair:'#3b2a1a',hs:'short',beard:'stubble',spd:1,pow:1,hp:100,sc:1},
+ {id:'lena',name:'Leon Blitz',price:50,color:'#ffcc00',skin:'#e0ac69',hair:'#151515',hs:'mohawk',tat:1,spd:1.25,pow:.9,hp:100,sc:1},
+ {id:'kenji',name:'Kenji Tiger',price:70,color:'#ff6a00',skin:'#f3d1a5',hair:'#050505',hs:'buzz',beard:'goatee',spd:1.05,pow:1.2,hp:105,sc:1},
+ {id:'bruno',name:'Bruno Bär',price:85,color:'#8a4b22',skin:'#c68642',hair:'#2a1a0a',hs:'bald',beard:'full',tat:1,spd:.85,pow:1.3,hp:135,sc:1.1},
+ {id:'aiko',name:'Akira Drache',price:100,color:'#19c37d',skin:'#ffdbac',hair:'#1a1a1a',hs:'knot',beard:'stubble',spd:1.2,pow:1.2,hp:120,sc:1}
 ];
 const RIVALS=[['Tom','#d62828','#e8b98a','#222'],['Jonas','#6a4c93','#f1c27d','#a0522d'],['Marco','#ff4fa3','#ffdbac','#3a2010'],['Ivan','#444','#f3d1a5','#c9a15a'],['Samir','#0aa','#a86b3c','#111'],['Leo','#c0392b','#e0ac69','#5a3a1a']];
 const P=(o)=>o;
@@ -312,7 +312,7 @@ function ell(sx,sy,sz,m,x,y,z){const e=new THREE.Mesh(SPH,m);e.scale.set(sx,sy,s
 function cyl(r1,r2,len,m,seg){const g=new THREE.CylinderGeometry(r2,r1,len,seg||12);g.translate(0,-len/2,0);return new THREE.Mesh(g,m)}
 function shade(c,f){const col=new THREE.Color(c);col.multiplyScalar(f);return '#'+col.getHexString()}
 function buildModel(f,sport,gi){
- const skinC=f.skin,skin=mat(skinC,.55),skinD=mat(shade(skinC,.82),.6),hair=mat(f.hair,.65),col=mat(f.color,.55),dark=mat('#141414',.5);
+ const skinC=f.skin,skin=mat(skinC,.42),skinD=mat(shade(skinC,.8),.5),hair=mat(f.hair,.65),col=mat(f.color,.55),dark=mat('#141414',.5);
  const fs=sport==='freistil',bx=sport==='boxen',giC=gi||'#f3f3f0',giM=mat(giC,.95),giD=mat(shade(giC,.86),.95),pants=mat('#2b2e3a',.85);
  const shorts=mat(f.color,.35),trim=mat('#f5f5f5',.4);
  const root=new THREE.Group(),hips=new THREE.Group();hips.position.y=.95;root.add(hips);
@@ -330,12 +330,12 @@ function buildModel(f,sport,gi){
   j.t.add(ell(.2,.17,.135,giM,0,.13,0));j.t.add(ell(.235,.19,.15,giM,0,.34,0));
   const skirt=cyl(.21,.19,.2,giM,16);skirt.position.y=.06;j.t.add(skirt);
   const v=ell(.07,.12,.02,skin,0,.43,.135);j.t.add(v);
-  [-1,1].forEach(s=>{const l=new THREE.Mesh(new THREE.BoxGeometry(.06,.42,.025),giD);l.position.set(s*.045,.3,.145);l.rotation.z=s*.38;j.t.add(l)});
+  [-1,1].forEach(s=>{const l=new THREE.Mesh(new THREE.BoxGeometry(.05,.4,.015),giD);l.position.set(s*.05,.3,.138);l.rotation.z=s*.34;j.t.add(l)});
  }else{
   const top=skin;
   j.t.add(ell(.165,.16,.12,top,0,.13,0));j.t.add(ell(.225,.175,.135,top,0,.35,0));
-  [-1,1].forEach(s=>{j.t.add(ell(.1,.07,.055,skin,s*.09,.37,.095));j.t.add(ell(.075,.15,.09,skin,s*.165,.29,-.01));j.t.add(ell(.05,.1,.05,skinD,s*.12,.14,.07))});
-  [0,1,2].forEach(r=>[-1,1].forEach(s=>j.t.add(ell(.037,.03,.022,skinD,s*.04,.07+r*.065,.108))));
+  [-1,1].forEach(s=>{j.t.add(ell(.1,.07,.055,skin,s*.09,.37,.095));j.t.add(ell(.075,.15,.09,skin,s*.165,.29,-.01));j.t.add(ell(.045,.1,.04,skin,s*.12,.14,.075))});
+  [0,1,2].forEach(r=>[-1,1].forEach(s=>j.t.add(ell(.036,.028,.014,skin,s*.04,.07+r*.062,.112))));
   j.t.add(ell(.14,.08,.09,skin,0,.48,-.03));
  }
  [-1,1].forEach(s=>j.t.add(ell(wearsGi?.09:.1,wearsGi?.085:.095,wearsGi?.09:.095,wearsGi?giM:skin,s*.225,.46,0)));
@@ -343,23 +343,33 @@ function buildModel(f,sport,gi){
  j.h=new THREE.Group();j.h.position.y=.53;j.t.add(j.h);
  const neck=cyl(.06,.055,.13,skin);neck.position.y=.11;j.h.add(neck);
  const hd=new THREE.Group();hd.position.y=.2;j.h.add(hd);
- hd.add(ell(.115,.14,.125,skin,0,0,0));hd.add(ell(.092,.07,.1,skin,0,-.07,.018));
+ hd.add(ell(.112,.138,.122,skin,0,0,0));hd.add(ell(.09,.07,.1,skin,0,-.07,.02));hd.add(ell(.04,.03,.035,skin,0,-.115,.075));[-1,1].forEach(s=>hd.add(ell(.03,.022,.02,skin,s*.06,-.015,.095)));hd.add(ell(.08,.016,.02,skin,0,.038,.108));
  [-1,1].forEach(s=>{hd.add(ell(.022,.04,.02,skinD,s*.113,-.005,0));
   const ew=ell(.022,.014,.01,mat('#f7f7f2',.3),s*.042,.015,.112);hd.add(ew);hd.add(ell(.011,.011,.006,mat('#2a1a0e',.2),s*.042,.015,.12));
   const br=new THREE.Mesh(new THREE.BoxGeometry(.045,.011,.012),hair);br.position.set(s*.043,.045,.118);br.rotation.z=-s*.12;hd.add(br)});
  const nose=new THREE.Mesh(new THREE.ConeGeometry(.018,.05,8),skinD);nose.position.set(0,-.01,.13);nose.rotation.x=Math.PI/2.2;hd.add(nose);
  const mouth=new THREE.Mesh(new THREE.BoxGeometry(.04,.007,.006),mat('#7a3b33',.6));mouth.position.set(0,-.07,.11);hd.add(mouth);
- const hr=new THREE.Mesh(new THREE.SphereGeometry(1,16,10,0,Math.PI*2,0,Math.PI*.55),hair);hr.scale.set(.122,.15,.133);hr.position.y=.012;hr.rotation.x=-.3;hd.add(hr);
+ const hs=f.hs||'short';
+ if(hs!=='bald'){const cut=hs==='buzz'?mat(f.hair,.9):hair;const hr=new THREE.Mesh(new THREE.SphereGeometry(1,18,10,0,Math.PI*2,0,Math.PI*(hs==='buzz'?.5:.56)),cut);hr.scale.set(hs==='buzz'?.116:.122,hs==='buzz'?.143:.15,hs==='buzz'?.127:.133);hr.position.y=.012;hr.rotation.x=-.3;
+  if(hs==='mohawk'){hr.scale.set(.114,.142,.126);const mh=ell(.022,.07,.13,hair,0,.12,-.01);hd.add(mh)}
+  hd.add(hr);
+  if(hs==='knot'){hd.add(ell(.045,.045,.045,hair,0,.13,-.09));hd.add(ell(.06,.05,.05,hair,0,.06,-.11))}
+  if(hs==='short'){hd.add(ell(.1,.04,.06,hair,0,.12,.04))}}
+ else{hd.children[hd.children.length-1]&&0;}
+ const bd=f.beard;
+ if(bd==='full'){hd.add(ell(.098,.075,.1,hair,0,-.085,.025));hd.add(ell(.045,.035,.03,hair,0,-.13,.07));const mo=new THREE.Mesh(new THREE.BoxGeometry(.06,.016,.02),hair);mo.position.set(0,-.055,.115);hd.add(mo)}
+ if(bd==='goatee'){hd.add(ell(.032,.04,.03,hair,0,-.12,.08));const mo=new THREE.Mesh(new THREE.BoxGeometry(.055,.012,.015),hair);mo.position.set(0,-.055,.115);hd.add(mo)}
+ if(bd==='stubble'){const stM=new THREE.MeshStandardMaterial({color:shade(f.skin,.75),roughness:.85,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});stM.color.convertSRGBToLinear();hd.add(ell(.093,.07,.101,stM,0,-.072,.02));hd.add(ell(.042,.032,.036,stM,0,-.116,.076))}
  if(sport==='karate'){const hb=cyl(.127,.127,.035,col,16);hb.position.y=.07;hd.add(hb)}
- if(bx){const mg=ell(.05,.02,.02,mat(f.color,.3),0,-.07,.105);hd.add(mg)}
+ hd.scale.setScalar(1.08);
  // Arme
  function arm(side){const s=new THREE.Group();s.position.set(side*.24,.45,0);j.t.add(s);
-  if(wearsGi){s.add(cyl(.09,.085,.3,giM))}else{s.add(cyl(.07,.055,.3,skin));s.add(ell(.058,.1,.06,skin,0,-.15,.03));s.add(ell(.055,.1,.055,skinD,0,-.13,-.03))}
+  if(wearsGi){s.add(cyl(.09,.085,.3,giM))}else{s.add(cyl(.07,.055,.3,skin));if(f.tat&&side>0){const tb=cyl(.074,.07,.05,mat('#1d2a2a',.6),16);tb.position.y=-.07;s.add(tb);const tb2=cyl(.071,.066,.02,mat('#1d2a2a',.6),16);tb2.position.y=-.14;s.add(tb2);s.add(ell(.05,.06,.02,mat('#1d2a2a',.6),.02,-.04,.05))}s.add(ell(.058,.1,.06,skin,0,-.15,.03));s.add(ell(.055,.1,.055,skinD,0,-.13,-.03))}
   const e=new THREE.Group();e.position.y=-.3;s.add(e);
   e.add(ell(wearsGi?.08:.055,wearsGi?.08:.055,wearsGi?.08:.055,wearsGi?giM:skin));
   if(wearsGi){e.add(cyl(.082,.076,.16,giM));e.add(cyl(.05,.04,.25,skin));e.add(ell(.052,.08,.05,skin,0,-.17,0))}else{e.add(cyl(.054,.04,.26,skin));e.add(ell(.055,.095,.052,skin,0,-.08,0))}
   if(bx){const g=ell(.085,.095,.1,mat(f.color,.25),0,-.32,.01);e.add(g);const cuff=cyl(.06,.062,.08,trim);cuff.position.y=-.2;e.add(cuff);e.add(ell(.035,.05,.04,mat(f.color,.25),side*-.06,-.29,.03))}
-  else{e.add(ell(.042,.05,.035,skin,0,-.28,.005))}
+  else{e.add(ell(.042,.05,.035,skin,0,-.28,.005));e.add(ell(.04,.022,.03,skin,0,-.325,.012));e.add(ell(.014,.03,.014,skin,side*-.035,-.27,.025))}
   return [s,e]}
  [j.lS,j.lE]=arm(1);[j.rS,j.rE]=arm(-1);
  // Beine
@@ -552,7 +562,7 @@ function startFight(mode,opts){
  if(mode==='online'){let od=FIGHTERS.find(f=>f.id===opts.opFighter)||FIGHTERS[0];if(od.id===me.id)od=Object.assign({},od,{color:'#d62828',hair:'#c9a15a'});op=makeFighter(od,opts.opSport||'boxen',{x:-hostSide*1.6,z:0,remote:true,name:opts.opName||'Freund',gi:(opts.opSport==='judo')?'#2b5fd9':null});op.name=opts.opName||'Freund'}
  else if(mode==='training'){op=makeFighter({name:'Trainingspuppe',color:'#888',skin:'#d9c7a7',hair:'#666',spd:.7,pow:.5,hp:999,sc:1},sport,{x:1.6,z:0,ai:{th:0,bt:0,lvl:0,...LEVELS[0]},trainer:true,gi:sport==='judo'?'#2b5fd9':null})}
  else{const lvl=mode==='tournament'?game.tour+1:1+Math.min(2,Math.floor(save.wins/4));const rv=RIVALS[Math.floor(Math.random()*RIVALS.length)];
-  const def={name:rv[0],color:rv[1],skin:rv[2],hair:rv[3],spd:.85+lvl*.08,pow:.85+lvl*.1,hp:90+lvl*12,sc:1};
+  const HS=['short','buzz','bald','mohawk','knot'],BD=[null,'stubble','goatee','full'];const def={name:rv[0],color:rv[1],skin:rv[2],hair:rv[3],hs:HS[Math.floor(Math.random()*5)],beard:BD[Math.floor(Math.random()*4)],tat:Math.random()<.35,spd:.85+lvl*.08,pow:.85+lvl*.1,hp:90+lvl*12,sc:1};
   op=makeFighter(def,sport,{x:1.6,z:0,ai:{th:.5,bt:0,lvl,...LEVELS[lvl]},gi:sport==='judo'?'#2b5fd9':null})}
  game.op=op;game.me.ry=Math.PI/2*-hostSide;op.ry=-game.me.ry;
  game.time=mode==='training'?0:60;game.live=false;game.started=false;game.camSide=1;
@@ -638,7 +648,7 @@ function readInput(){
 const camT=new THREE.Vector3(),camL=new THREE.Vector3();
 function camTarget(){
  const a=game.me,b=game.op;
- if(!a||!b){const t=performance.now()/4000;camT.set(Math.sin(t)*3.6+1.2,1.7,Math.cos(t)*3.6+1.2);camL.set(0,1,0);return}
+ if(!a||!b){if(location.hash==='#nah'){camT.set(.5,1.6,1.3);camL.set(0,1.45,0);return}const t=performance.now()/4000;camT.set(Math.sin(t)*3.6+1.2,1.7,Math.cos(t)*3.6+1.2);camL.set(0,1,0);return}
  const mid=a.pos.clone().add(b.pos).multiplyScalar(.5);const d=b.pos.clone().sub(a.pos);d.y=0;const sep=d.length();
  let p=new THREE.Vector3(-d.z,0,d.x);if(p.lengthSq()<1e-4)p.set(0,0,1);p.normalize();
  const curOff=cam.position.clone().sub(mid);curOff.y=0;if(curOff.dot(p)<0)p.negate();
