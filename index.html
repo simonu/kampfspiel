@@ -169,7 +169,7 @@ input.code{font:400 30px "Russo One",sans-serif;width:100%;text-align:center;let
 <script>window.onerror=function(m,s,l){var e=document.getElementById('load');if(e)e.textContent='Fehler: '+m+' ('+l+')'};</script>
 <script src="three.min.js"></script>
 <script>
-{
+try{
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
 /* ---------- Speicher ---------- */
 const KEY='kampfspiel-v1';
@@ -737,7 +737,7 @@ function loop(now){
 /* ---------- Online (PeerJS + Mikrofon) ---------- */
 const net={peer:null,conn:null,call:null,stream:null,host:false,ready:{me:false,op:false},hello:null,muted:false,
  status(t){$('#status').textContent=t},
- load(cb){if(window.Peer)return cb();const s=document.createElement('script');s.src='peerjs.min.js';s.onload=cb;s.onerror=()=>this.status('Online-Modul konnte nicht geladen werden.');document.head.appendChild(s)},
+ load(cb){if(window.Peer)return cb();const ps=document.getElementById('peersrc');if(ps){try{(0,eval)(ps.textContent)}catch(e){this.status('Online-Modul Fehler: '+e.message);return}if(window.Peer)return cb()}const s=document.createElement('script');s.src='peerjs.min.js';s.onload=cb;s.onerror=()=>this.status('Online-Modul konnte nicht geladen werden.');document.head.appendChild(s)},
  async mic(){if(this.stream)return this.stream;try{this.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});}catch(e){this.status('Ohne Mikrofon weiter (nicht erlaubt).');const a=audio();if(a&&a.createMediaStreamDestination)this.stream=a.createMediaStreamDestination().stream}return this.stream},
  send(o){if(this.conn&&this.conn.open)try{this.conn.send(o)}catch(e){}},
  playStream(s){const a=$('#remoteAudio');a.srcObject=s;const p=a.play();if(p&&p.catch)p.catch(()=>{document.addEventListener('touchend',()=>a.play(),{once:true})})},
@@ -785,7 +785,7 @@ if(!save.sport){buildArena('boxen');showScreen('sport')}else showScreen('menu');
 requestAnimationFrame(loop);
 requestAnimationFrame(()=>requestAnimationFrame(()=>{const l=document.getElementById('load');if(l)l.remove()}));
 window.__game=game;
-}
+}catch(err){var l=document.getElementById('load');if(l){l.style.font='15px sans-serif';l.style.padding='20px';l.textContent='Fehler: '+(err&&err.message)+' | '+String(err&&err.stack||'').slice(0,300)}}
 </script>
 </body>
 </html>
