@@ -188,7 +188,10 @@ const FIGHTERS=[
  {id:'max',name:'Max',price:0,color:'#2f6bff',skin:'#f1c27d',hair:'#3b2a1a',hs:'short',beard:'stubble',spd:1,pow:1,hp:100,sc:1},
  {id:'lena',name:'Leon Blitz',price:50,color:'#ffcc00',skin:'#e0ac69',hair:'#151515',hs:'mohawk',tat:1,spd:1.25,pow:.9,hp:100,sc:1},
  {id:'kenji',name:'Kenji Tiger',price:70,color:'#ff6a00',skin:'#f3d1a5',hair:'#050505',hs:'buzz',beard:'goatee',spd:1.05,pow:1.2,hp:105,sc:1},
- {id:'bruno',name:'Bruno Bär',price:85,color:'#8a4b22',skin:'#c68642',hair:'#2a1a0a',hs:'bald',beard:'full',tat:1,spd:.85,pow:1.3,hp:135,sc:1.1},
+ {id:'bruno',name:'Bruno Bär',price:85,color:'#8a4b22',skin:'#c68642',hair:'#2a1a0a',hs:'bald',beard:'full',tat:1,spd:.85,pow:1.3,hp:135,sc:1.1,bulk:1.12},
+ {id:'diego',name:'Diego Stahl',price:60,color:'#3a3a3a',skin:'#c68642',hair:'#0a0a0a',hs:'short',beard:'goatee',spd:1.1,pow:1.1,hp:105,sc:1,bulk:1},
+ {id:'rami',name:'Rami Kobra',price:75,color:'#7b2cbf',skin:'#8d5524',hair:'#0a0a0a',hs:'bald',beard:null,spd:1.15,pow:1.15,hp:110,sc:1.02,bulk:.95},
+ {id:'ole',name:'Ole Hammer',price:90,color:'#b02020',skin:'#ffdbac',hair:'#c9a15a',hs:'short',beard:'full',spd:.9,pow:1.35,hp:140,sc:1.12,bulk:1.15},
  {id:'aiko',name:'Akira Drache',price:100,color:'#19c37d',skin:'#ffdbac',hair:'#1a1a1a',hs:'knot',beard:'stubble',spd:1.2,pow:1.2,hp:120,sc:1}
 ];
 const RIVALS=[['Tom','#d62828','#e8b98a','#222'],['Jonas','#6a4c93','#f1c27d','#a0522d'],['Marco','#ff4fa3','#ffdbac','#3a2010'],['Ivan','#444','#f3d1a5','#c9a15a'],['Samir','#0aa','#a86b3c','#111'],['Leo','#c0392b','#e0ac69','#5a3a1a']];
@@ -456,7 +459,7 @@ function mxLoad(done){
   new THREE.GLTFLoader().parse(b64ToBuf(src.textContent.trim()),'',g=>{
    MX.scene=g.scene;const b=new THREE.Box3().setFromObject(g.scene);MX.h=b.max.y-b.min.y;MX.y0=b.min.y;
    const an=document.getElementById('mx-anims');
-   if(an){const data=JSON.parse(an.textContent);data.forEach(c=>{MX.clips[c.name]=THREE.AnimationClip.parse(c);MX.clips[c.name].peak=c.peak})}
+   if(an){const data=JSON.parse(an.textContent);data.forEach(c=>{MX.clips[c.name]=THREE.AnimationClip.parse(c);MX.clips[c.name].uuid=THREE.MathUtils.generateUUID();MX.clips[c.name].peak=c.peak})}
    MX.ready=!!MX.clips.idle;mxTune();done()},e=>{console.warn(e);done()})
  }catch(e){console.warn(e);done()}
 }
@@ -469,11 +472,13 @@ function mxClipName(id){const l=MX_FALL[MX_MOVE[id]]||[];for(const n of l)if(MX.
 function mxTintMat(m,col,mode){const n=m.clone();if(mode==='mul'){n.color=new THREE.Color(col).convertSRGBToLinear()}return n}
 function buildMxModel(f,sport){
  const root=new THREE.Group(),tilt=new THREE.Group();root.add(tilt);
- const obj=THREE.SkeletonUtils.clone(MX.scene);const s=1.85/MX.h;obj.scale.setScalar(s);obj.position.y=-MX.y0*s;tilt.add(obj);
+ const obj=THREE.SkeletonUtils.clone(MX.scene);const s=1.85/MX.h;obj.scale.set(s*(f.bulk||1),s,s*(f.bulk||1));obj.position.y=-MX.y0*s;tilt.add(obj);
  const base=new THREE.Color('#f1c27d'),sk=new THREE.Color(f.skin);const skinMul='#'+new THREE.Color(Math.min(1,sk.r/base.r*1.0),Math.min(1,sk.g/base.g),Math.min(1,sk.b/base.b)).getHexString();
  const pants=new THREE.Color(f.color).lerp(new THREE.Color('#ffffff'),.35).getHexString();
  obj.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;const n=o.name.toLowerCase();o.castShadow=n.includes('body');o.receiveShadow=true;
-  const tint=m=>{const nm=(m.name||'').toLowerCase();if(nm.includes('body'))return mxTintMat(m,skinMul,'mul');if(nm.includes('bottom')||nm.includes('pant'))return mxTintMat(m,'#'+pants,'mul');return m};
+  if(n.includes('hair')&&f.hs==='bald')o.visible=false;if(n.includes('moustache')&&!f.beard)o.visible=false;
+  const hairMul='#'+new THREE.Color(f.hair||'#3b2a1a').lerp(new THREE.Color('#ffffff'),.55).getHexString();
+  const tint=m=>{const nm=(m.name||'').toLowerCase();if(nm.includes('hair')||nm.includes('moustache'))return mxTintMat(m,hairMul,'mul');if(nm.includes('body'))return mxTintMat(m,skinMul,'mul');if(nm.includes('bottom')||nm.includes('pant'))return mxTintMat(m,'#'+pants,'mul');return m};
   o.material=Array.isArray(o.material)?o.material.map(tint):tint(o.material)});
  // Boxhandschuhe an die Hände
  if(sport==='boxen'){['mixamorigLeftHand','mixamorigRightHand'].forEach(bn=>{const hb=obj.getObjectByName(bn);if(!hb)return;

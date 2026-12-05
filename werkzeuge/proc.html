@@ -1,0 +1,61 @@
+<!DOCTYPE html><html><body><script src="three.min.js"></script><script src="GLTFLoader.js"></script><script>
+// Baut eigene Bewegungen für das Mixamo-Skelett: Richtungen in Figur-Koordinaten (vorne = +z, links = +x, oben = +y)
+const r4=v=>Math.round(v*1e4)/1e4,r3=v=>Math.round(v*1e3)/1e3;
+window.go=(glb,idleJson)=>new Promise(res=>{new THREE.GLTFLoader().load(glb,g=>{
+ const ch=g.scene;const B=n=>ch.getObjectByName('mixamorig'+n);
+ const seen=new Set(),bones=[];ch.traverse(o=>{if((o.isBone||/^mixamorig/.test(o.name))&&!seen.has(o.name)){seen.add(o.name);const u=ch.getObjectByName(o.name);if(u)bones.push(u)}});
+ // Grundhaltung = erstes Bild der Kampf-Pose
+ const idle=THREE.AnimationClip.parse(idleJson);const mixer=new THREE.AnimationMixer(ch);const ia=mixer.clipAction(idle);ia.play();mixer.setTime(0);ch.updateMatrixWorld(true);
+ const base=new Map(bones.map(b=>[b,b.quaternion.clone()]));const hips=B('Hips');const hip0=hips.position.clone();ia.stop();
+ const H=(()=>{const a=new THREE.Vector3(),b=new THREE.Vector3();B('Head').getWorldPosition(a);B('LeftFoot').getWorldPosition(b);return a.y-b.y})();
+ const reset=()=>{bones.forEach(b=>b.quaternion.copy(base.get(b)));hips.position.copy(hip0);ch.updateMatrixWorld(true)};
+ const wq=o=>{const q=new THREE.Quaternion();o.getWorldQuaternion(q);return q};
+ function rotWorld(bone,qw){const W=wq(bone),P=wq(bone.parent);const nw=qw.clone().multiply(W);bone.quaternion.copy(P.invert().multiply(nw));ch.updateMatrixWorld(true)}
+ function turn(n,axis,ang){rotWorld(B(n),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(...axis).normalize(),ang))}
+ function dir(n,child,d){const b=B(n),c=B(child);const p=new THREE.Vector3(),q=new THREE.Vector3();b.getWorldPosition(p);c.getWorldPosition(q);
+  const cur=q.sub(p).normalize();rotWorld(b,new THREE.Quaternion().setFromUnitVectors(cur,new THREE.Vector3(...d).normalize()))}
+ function snap(){return {q:bones.map(b=>b.quaternion.clone()),hy:hips.position.y}}
+ function pose(ops){reset();ops&&ops();return snap()}
+ function clip(name,keys,peak,loop){const times=keys.map(k=>k[0]);const ps=keys.map(k=>pose(k[1]));
+  const tracks=bones.map((b,i)=>({name:b.name+'.quaternion',type:'quaternion',times:times.map(r3),values:[].concat(...ps.map(p=>p.q[i].toArray().map(r4)))}));
+  tracks.push({name:hips.name+'.position',type:'vector',times:times.map(r3),values:[].concat(...ps.map(p=>[r3(hip0.x),r3(p.hy),r3(hip0.z)]))});
+  return {name,duration:times[times.length-1],tracks,peak}}
+ const PS=new THREE.Vector3();hips.parent.getWorldScale(PS);const dy=v=>()=>{hips.position.y=hip0.y+v*H/PS.y};
+ const UP=[0,1,0],RS=(a)=>turn('Spine1',UP,a);
+ const out=[];
+ // Uppercut (rechts)
+ out.push(clip('uppercut',[[0],[.16,()=>{dy(-.05)();RS(-.35);turn('Spine',[1,0,0],.15);dir('RightArm','RightForeArm',[-.25,-.85,.45]);dir('RightForeArm','RightHand',[0,.6,.8])}],
+  [.3,()=>{dy(.01)();RS(.45);turn('Spine',[1,0,0],-.18);dir('RightArm','RightForeArm',[-.1,.35,.93]);dir('RightForeArm','RightHand',[.05,.98,.2])}],
+  [.38,()=>{RS(.45);turn('Spine',[1,0,0],-.18);dir('RightArm','RightForeArm',[-.1,.4,.9]);dir('RightForeArm','RightHand',[.05,.98,.15])}],[.6]],.3));
+ // Haken (rechts)
+ out.push(clip('haken',[[0],[.13,()=>{RS(-.5);dir('RightArm','RightForeArm',[-.95,.05,-.1]);dir('RightForeArm','RightHand',[-.2,.05,.98])}],
+  [.24,()=>{RS(.55);dir('RightArm','RightForeArm',[-.55,.12,.83]);dir('RightForeArm','RightHand',[.75,.1,.65])}],
+  [.32,()=>{RS(.6);dir('RightArm','RightForeArm',[-.45,.12,.88]);dir('RightForeArm','RightHand',[.8,.1,.6])}],[.55]],.24));
+ // Front-Kick (Mae-geri, rechts)
+ out.push(clip('mae',[[0],[.13,()=>{turn('Spine',[1,0,0],-.15);dir('RightUpLeg','RightLeg',[0,.1,1]);dir('RightLeg','RightFoot',[0,-1,.15])}],
+  [.25,()=>{turn('Spine',[1,0,0],-.25);dir('RightUpLeg','RightLeg',[0,.3,.95]);dir('RightLeg','RightFoot',[0,.25,.97])}],
+  [.36,()=>{turn('Spine',[1,0,0],-.25);dir('RightUpLeg','RightLeg',[0,.3,.95]);dir('RightLeg','RightFoot',[0,.22,.97])}],
+  [.46,()=>{dir('RightUpLeg','RightLeg',[0,.1,1]);dir('RightLeg','RightFoot',[0,-1,.1])}],[.6]],.25));
+ // Seit-Kick (Yoko-geri, rechts)
+ out.push(clip('yoko',[[0],[.18,()=>{turn('Hips',UP,1.25);turn('Spine',[0,0,1],-.25);turn('Neck',UP,-1.1);dir('RightUpLeg','RightLeg',[0,.2,.98]);dir('RightLeg','RightFoot',[.2,-.95,-.2])}],
+  [.32,()=>{turn('Hips',UP,1.4);turn('Spine',[0,0,1],-.55);turn('Neck',UP,-1.2);dir('RightUpLeg','RightLeg',[0,.35,.94]);dir('RightLeg','RightFoot',[0,.35,.94])}],
+  [.44,()=>{turn('Hips',UP,1.4);turn('Spine',[0,0,1],-.55);turn('Neck',UP,-1.2);dir('RightUpLeg','RightLeg',[0,.35,.94]);dir('RightLeg','RightFoot',[0,.33,.95])}],
+  [.56,()=>{turn('Hips',UP,1.2);dir('RightUpLeg','RightLeg',[0,.2,.98]);dir('RightLeg','RightFoot',[.2,-.95,-.2])}],[.72]],.32));
+ // Judo-Griff und Wurf
+ out.push(clip('wurf',[[0],[.18,()=>{turn('Spine',[1,0,0],.25);dir('LeftArm','LeftForeArm',[.25,-.1,.96]);dir('LeftForeArm','LeftHand',[-.1,.05,1]);dir('RightArm','RightForeArm',[-.25,-.1,.96]);dir('RightForeArm','RightHand',[.1,.05,1])}],
+  [.35,()=>{dy(-.08)();turn('Hips',UP,2.6);turn('Spine',[1,0,0],.5);dir('LeftArm','LeftForeArm',[.3,.5,-.8]);dir('RightArm','RightForeArm',[-.3,.2,-.9])}],
+  [.6,()=>{dy(-.1)();turn('Hips',UP,2.8);turn('Spine',[1,0,0],1.0);dir('LeftArm','LeftForeArm',[.2,-.6,-.7]);dir('RightArm','RightForeArm',[-.2,-.7,-.6])}],[.95]],.32));
+ // Block
+ out.push(clip('block',[[0],[.12,()=>{dy(-.02)();turn('Spine',[1,0,0],.15);dir('LeftArm','LeftForeArm',[.35,-.25,.9]);dir('LeftForeArm','LeftHand',[-.25,.95,.15]);dir('RightArm','RightForeArm',[-.35,-.25,.9]);dir('RightForeArm','RightHand',[.25,.95,.15])}],
+  [.6,()=>{dy(-.02)();turn('Spine',[1,0,0],.15);dir('LeftArm','LeftForeArm',[.35,-.25,.9]);dir('LeftForeArm','LeftHand',[-.25,.95,.15]);dir('RightArm','RightForeArm',[-.35,-.25,.9]);dir('RightForeArm','RightHand',[.25,.95,.15])}]],0));
+ // Laufen (Kampfschritte)
+ const step=s=>()=>{dy(-.015)();dir('LeftUpLeg','LeftLeg',[.08,-.95,.3*s]);dir('LeftLeg','LeftFoot',[0,-.97,s>0?-.25:.05]);dir('RightUpLeg','RightLeg',[-.08,-.95,-.3*s]);dir('RightLeg','RightFoot',[0,-.97,s<0?-.25:.05])};
+ out.push(clip('laufen',[[0,step(1)],[.15,dy(.0)],[.3,step(-1)],[.45,dy(.0)],[.6,step(1)]],0));
+ // Sprung
+ out.push(clip('sprung',[[0],[.15,()=>{dir('LeftUpLeg','LeftLeg',[.1,-.3,.95]);dir('LeftLeg','LeftFoot',[0,-1,-.1]);dir('RightUpLeg','RightLeg',[-.1,-.5,.85]);dir('RightLeg','RightFoot',[0,-1,-.3])}],
+  [.5,()=>{dir('LeftUpLeg','LeftLeg',[.1,-.3,.95]);dir('LeftLeg','LeftFoot',[0,-1,-.1]);dir('RightUpLeg','RightLeg',[-.1,-.5,.85]);dir('RightLeg','RightFoot',[0,-1,-.3])}],[.7]],0));
+ // Jubeln
+ const cheer=h=>()=>{dy(h)();turn('Spine',[1,0,0],-.15);dir('LeftArm','LeftForeArm',[.45,.88,0]);dir('LeftForeArm','LeftHand',[.15,.99,0]);dir('RightArm','RightForeArm',[-.45,.88,0]);dir('RightForeArm','RightHand',[-.15,.99,0])};
+ out.push(clip('sieg',[[0,cheer(0)],[.35,cheer(.03)],[.7,cheer(0)]],0));
+ res(out)})});
+</script></body></html>
