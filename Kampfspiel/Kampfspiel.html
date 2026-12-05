@@ -67,7 +67,7 @@ input.code{font:400 30px "Russo One",sans-serif;width:100%;text-align:center;let
 .ftxt{position:absolute;font:400 22px "Russo One",sans-serif;color:#fff;text-shadow:0 2px 0 #000,0 0 8px var(--red);transform:translate(-50%,-50%);white-space:nowrap;transition:transform .8s ease-out,opacity .8s ease-in}
 .ftxt.gold{color:var(--gold);font-size:34px}
 #joy{position:absolute;left:0;top:30%;bottom:0;width:50%;pointer-events:auto}
-#joyBase{position:absolute;width:130px;height:130px;margin:-65px 0 0 -65px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.35);left:calc(max(20px,env(safe-area-inset-left)) + 90px);bottom:40px;top:auto}
+#joyBase{position:absolute;width:130px;height:130px;margin:-65px 0 0 -65px;border-radius:50%;background:rgba(255,255,255,.18);border:3px solid rgba(255,255,255,.55);left:110px;top:200px;z-index:2}
 #joyKnob{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;background:rgba(255,255,255,.75)}
 #joyHint{position:absolute;left:calc(max(20px,env(safe-area-inset-left)) + 26px);bottom:8px;font-size:12px;opacity:.7}
 #pads{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:250px;height:200px;pointer-events:none}
@@ -555,9 +555,12 @@ try {
     if (o.y > .45 && !m.air) return;
     if (m.thr && o.y > .2) return;
     a.done = true;
-    var dmg = Math.round(m.dmg * f.pow);
-    if (o.remote) {net.send({ t: 'h', m: m.id, sp: f.sport, dmg, x: f.pos.x, z: f.pos.z, ry: f.ry });hitFx(o, m, dmg, false);return;}
-    takeHit(o, f, m, dmg);
+    // Kombo: jeder Treffer kurz nach dem letzten zählt mehr (x2, x3 ... bis x5)
+    var now = performance.now();f.combo = f.lastHit && now - f.lastHit < 1500 ? (f.combo || 1) + 1 : 1;f.lastHit = now;var mult = Math.min(f.combo, 5);
+    var dmg = Math.round(m.dmg * f.pow * mult);
+    var showCombo = () => {if (mult > 1 && f.combo > 0) setTimeout(() => floatText(o.pos, 'Kombo x' + mult + '!', 'gold'), 140);};
+    if (o.remote) {net.send({ t: 'h', m: m.id, sp: f.sport, dmg, x: f.pos.x, z: f.pos.z, ry: f.ry });hitFx(o, m, dmg, false);showCombo();return;}
+    takeHit(o, f, m, dmg);showCombo();
   }
   function hitFx(o, m, dmg, blocked) {
     if (blocked) {SND.block();floatText(o.pos, 'Geblockt');return;}
@@ -569,7 +572,7 @@ try {
     var fdir = fwd(from);
     var toAtt = from.pos.clone().sub(o.pos);toAtt.y = 0;toAtt.normalize();
     var blocked = o.blocking && !m.thr && fwd(o).dot(toAtt) > .3;
-    if (blocked) {dmg = Math.max(1, Math.round(dmg * .15));o.kb.copy(fdir).multiplyScalar(1.5);}
+    if (blocked) {dmg = Math.max(1, Math.round(dmg * .15));o.kb.copy(fdir).multiplyScalar(1.5);from.combo = 0;from.lastHit = 0;} else {o.combo = 0;o.lastHit = 0;}
     o.hp = Math.max(0, o.hp - dmg);
     if (o.trainer) o.hp = Math.max(o.hp, 1);
     if (blocked) {hitFx(o, m, dmg, true);} else
@@ -603,7 +606,7 @@ try {
     // Sprung
     if (f.y > 0 || f.vy > 0) {f.vy -= 16 * dt;f.y += f.vy * dt;if (f.y <= 0) {f.y = 0;f.vy = 0;}}
     // Zustände
-    if (f.state === 'atk') {var a = f.anim;a.t += dt;target = poseAt(a.m, f.stance, a.t);k = dt * 30;if (o) tryHit(f, o);if (a.t >= a.m.dur) {f.state = 'idle';f.anim = null;f.cd = .08;}} else
+    if (f.state === 'atk') {var a = f.anim;a.t += dt;target = poseAt(a.m, f.stance, a.t);k = dt * 30;if (o) tryHit(f, o);if (a.t >= a.m.dur) {if (!a.done) {f.combo = 0;f.lastHit = 0;}f.state = 'idle';f.anim = null;f.cd = .08;}} else
     if (f.state === 'hurt') {f.st -= dt;target = mergePose(f.stance, HURT);k = dt * 20;if (f.st <= 0) f.state = 'idle';} else
     if (f.state === 'thrown') {var t = f.thr;t.t += dt;var fl = .6;var kk = Math.min(1, t.t / fl);
       f.pos.lerpVectors(t.p0, t.p1, kk);f.y = t.arc * Math.sin(Math.PI * kk);
@@ -698,7 +701,7 @@ try {
     [$('#a0'), $('#a1'), $('#a2')].forEach((e, i) => e.textContent = ms[i].name);
     $('#timer').textContent = mode === 'training' ? '∞' : '60';
     $('#micBtn').style.display = mode === 'online' ? 'grid' : 'none';
-    showScreen(null);$('#hud').classList.add('on');document.body.classList.add('fighting');
+    showScreen(null);$('#hud').classList.add('on');document.body.classList.add('fighting');setTimeout(() => {if (typeof joyHome === 'function') joyHome();}, 30);
     var pre = mode === 'tournament' ? ['Viertelfinale', 'Halbfinale', 'Finale'][game.tour] : mode === 'training' ? 'Training' : mode === 'online' ? 'Online-Kampf' : 'Kampf';
     banner(pre, 1300);snapCam();
     setTimeout(() => {if (game.op !== op) return;banner(sport === 'judo' ? 'Hajime!' : sport === 'karate' ? 'Hajime!' : 'Fight!', 900);SND.bell();game.live = true;game.started = true;}, 1500);
@@ -743,9 +746,11 @@ try {
   /* ---------- Steuerung ---------- */
   var input = { x: 0, z: 0 };
   var joy = $('#joy'),base = $('#joyBase'),knob = $('#joyKnob');var jt = null;
-  function joyStart(id, x, y) {audio();jt = { id, x0: x, y0: y, t0: performance.now(), jumped: false, max: 0 };base.style.left = x + 'px';base.style.top = y + 'px';base.style.bottom = 'auto';base.style.marginTop = '-65px';joyMove(x, y);}
+  function joyStart(id, x, y) {audio();jt = { id, x0: x, y0: y, t0: performance.now(), jumped: false, max: 0 };var jr = joy.getBoundingClientRect();base.style.left = x - jr.left + 'px';base.style.top = y - jr.top + 'px';base.style.bottom = 'auto';base.style.marginTop = '-65px';joyMove(x, y);}
   function joyMove(x, y) {if (!jt) return;var dx = x - jt.x0,dy = y - jt.y0;var l = Math.hypot(dx, dy),R0 = 55;if (l > R0) {dx *= R0 / l;dy *= R0 / l;}jt.jx = dx / R0;jt.jy = dy / R0;jt.max = Math.max(jt.max, l);knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';}
-  function joyEnd() {jt = null;knob.style.transform = '';}
+  function joyEnd() {jt = null;knob.style.transform = '';joyHome();}
+  function joyHome() {if (jt) return;var r = joy.getBoundingClientRect(),h = r.height || innerHeight * .7;base.style.left = '110px';base.style.top = Math.max(70, h - 118) + 'px';base.style.bottom = 'auto';base.style.marginTop = '-65px';}
+  addEventListener('resize', () => setTimeout(joyHome, 50));
   joy.addEventListener('touchstart', (e) => {e.preventDefault();var t = e.changedTouches[0];if (!jt) joyStart(t.identifier, t.clientX, t.clientY);}, { passive: false });
   joy.addEventListener('touchmove', (e) => {e.preventDefault();for (var t of e.changedTouches) if (jt && t.identifier === jt.id) joyMove(t.clientX, t.clientY);}, { passive: false });
   var jEnd = (e) => {for (var t of e.changedTouches) if (jt && t.identifier === jt.id) joyEnd();};joy.addEventListener('touchend', jEnd);joy.addEventListener('touchcancel', jEnd);
